@@ -1,0 +1,19 @@
+# Dependencies & runtime
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+.pgdata/
+dist/
+build/
+
+# Environment
+.env
+.env.local
+backend/.env
+frontend/.env
+optimizer/.env
+
+# Logs
+*.log
+npm-debug.log*

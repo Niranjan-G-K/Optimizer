@@ -1,0 +1,61 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: smartcart-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-smartcart}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-smartcart_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-smartcart}
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-smartcart}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  optimizer:
+    build: ./optimizer
+    container_name: smartcart-optimizer
+    ports:
+      - "8001:8001"
+
+  substitution:
+    build: ./substitution
+    container_name: smartcart-substitution
+    ports:
+      - "8002:8002"
+
+  backend:
+    build: ./backend
+    container_name: smartcart-backend
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-smartcart}:${POSTGRES_PASSWORD:-smartcart_dev_password}@postgres:5432/${POSTGRES_DB:-smartcart}
+      OPTIMIZER_URL: http://optimizer:8001
+      SUBSTITUTION_URL: http://substitution:8002
+      JWT_SECRET: ${JWT_SECRET:-smartcart_change_this_secret_in_production_32chars}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,http://localhost}
+      PORT: 4000
+    ports:
+      - "4000:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      optimizer:
+        condition: service_started
+      substitution:
+        condition: service_started
+
+  frontend:
+    build: ./frontend
+    container_name: smartcart-frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:

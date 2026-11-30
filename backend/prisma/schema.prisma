@@ -1,0 +1,124 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AlternativeMatchLevel {
+  EXACT
+  SIMILAR
+}
+
+model Platform {
+  id                    String            @id @default(cuid())
+  slug                  String            @unique
+  name                  String
+  tagline               String
+  brandColor            String
+  accentColor           String
+  deliveryFee           Float
+  freeDeliveryThreshold Float
+  handlingFee           Float
+  minOrderValue         Float
+  promoThreshold        Float             @default(0)
+  promoDiscount         Float             @default(0)
+  etaMinutes            Int
+  isSampleData          Boolean           @default(true)
+  listings              PlatformListing[]
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+}
+
+model Product {
+  id              String               @id @default(cuid())
+  slug            String               @unique
+  name            String
+  brand           String
+  category        String
+  unit            String
+  description     String
+  imageEmoji      String
+  tags            String[]
+  isPopular       Boolean              @default(false)
+  isMovFiller     Boolean              @default(false)
+  isSampleData    Boolean              @default(true)
+  listings        PlatformListing[]
+  cartItems       CartItem[]
+  alternatives    ProductAlternative[] @relation("ProductToAlternatives")
+  alternativeFor  ProductAlternative[] @relation("AlternativeToProduct")
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  @@index([category])
+  @@index([brand])
+}
+
+model PlatformListing {
+  id              String   @id @default(cuid())
+  productId       String
+  platformId      String
+  price           Float
+  mrp             Float
+  discountPercent Float    @default(0)
+  inStock         Boolean  @default(true)
+  stockQty        Int      @default(25)
+  sourceLabel     String   @default("sample_data")
+  lastSyncedAt    DateTime @default(now())
+
+  product  Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  platform Platform @relation(fields: [platformId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, platformId])
+  @@index([platformId, inStock])
+}
+
+model ProductAlternative {
+  id            String                @id @default(cuid())
+  productId     String
+  alternativeId String
+  matchLevel    AlternativeMatchLevel
+  reason        String
+
+  product     Product @relation("ProductToAlternatives", fields: [productId], references: [id], onDelete: Cascade)
+  alternative Product @relation("AlternativeToProduct", fields: [alternativeId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, alternativeId])
+  @@index([productId, matchLevel])
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  carts        Cart[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Cart {
+  id        String     @id @default(cuid())
+  sessionId String     @unique
+  userId    String?
+  user      User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+  items     CartItem[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+model CartItem {
+  id        String   @id @default(cuid())
+  cartId    String
+  productId String
+  quantity  Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  cart    Cart    @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([cartId, productId])
+}
