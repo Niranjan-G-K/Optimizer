@@ -149,7 +149,7 @@ export function AiCopilotModal({
                 AI Meal & List-to-Cart Copilot
               </h2>
               <p className="text-[11px] text-emerald-200 hidden sm:block">
-                Type any meal, category, or grocery list • BGE semantic matching
+                Describe a meal, category, or grocery list to build your cart
               </p>
             </div>
           </div>
@@ -250,17 +250,18 @@ export function AiCopilotModal({
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-xs">
                 <div>
-                  {plan.detected_scenario && (
-                    <span className="font-extrabold text-emerald-800 mr-2">
-                      Scenario: {plan.detected_scenario}
+                  {plan.detected_scenario ? (
+                    <span className="font-extrabold text-emerald-800">
+                      {plan.detected_scenario}
+                    </span>
+                  ) : (
+                    <span className="font-semibold text-slate-700">
+                      Matched {plan.recommended_items.length} item{plan.recommended_items.length === 1 ? '' : 's'}
                     </span>
                   )}
-                  <span className="text-slate-600">
-                    Model: <strong>{plan.embedding_model}</strong>
-                  </span>
                 </div>
                 <span className="font-bold text-slate-900">
-                  Selected floor: ₹{Math.round(selectedFloorTotal)}
+                  Estimated total: ₹{Math.round(selectedFloorTotal)}
                   {plan.budget ? ` / Budget ₹${plan.budget}` : ''}
                 </span>
               </div>

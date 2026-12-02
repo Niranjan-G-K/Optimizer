@@ -21,7 +21,6 @@ import { PlatformBadge } from '../components/PlatformBadge';
 import { CostComparisonChart } from '../components/CostComparisonChart';
 import type {
   OptimizationResponse,
-  Product,
   StrategyMode,
   SubstitutionCandidate,
   SubstitutionResponse,
@@ -45,7 +44,6 @@ export function OptimizerPage() {
   const [approvedActions, setApprovedActions] = useState<string[]>([]);
   const [optimizing, setOptimizing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [sampleCatalog, setSampleCatalog] = useState<Product[]>([]);
 
   const runOptimize = useCallback(async () => {
     setOptimizing(true);
@@ -64,31 +62,10 @@ export function OptimizerPage() {
     }
   }, [strategyMode]);
 
-  useEffect(() => {
-    api
-      .getProducts()
-      .then((res) => setSampleCatalog(res.products))
-      .catch(() => {});
-  }, []);
-
   // Re-run optimization automatically whenever cart items/quantities change
   useEffect(() => {
     runOptimize();
   }, [cart, runOptimize]);
-
-  const handleTestOutOfStock = async () => {
-    const oos = sampleCatalog.find((p) => p.isGloballyOutOfStock);
-    if (!oos) return;
-    await addItem(oos.id, 1, `${oos.name} (OOS test)`);
-  };
-
-  const handleTestSmallCartMov = async () => {
-    const milk = sampleCatalog.find((p) => p.slug === 'amul-taaza-toned-milk-500ml');
-    if (!milk) return;
-    await clearCart();
-    await addItem(milk.id, 1, '1x Milk (MOV test)');
-    pushToast('Created ₹27 mini-cart to demonstrate MOV shortfall recommendations', 'info');
-  };
 
   const handleApproveReplace = async (
     oldId: string,
@@ -168,12 +145,12 @@ export function OptimizerPage() {
     const parts: string[] = [];
     if (multi.platforms_used > 1) {
       parts.push(
-        `Google OR-Tools split your cart across ${multi.platforms_used} platforms (${multi.allocations.map((a) => a.platform_name).join(' + ')}) because item-level price savings outweigh the combined ₹${multi.total_fees.toFixed(0)} in delivery and handling charges.`,
+        `SmartCart split your cart across ${multi.platforms_used} stores (${multi.allocations.map((a) => a.platform_name).join(' + ')}) because product savings outweigh the ₹${multi.total_fees.toFixed(0)} in delivery and handling charges.`,
       );
     } else if (multi.allocations.length === 1) {
       const only = multi.allocations[0];
       parts.push(
-        `Google OR-Tools consolidated all items onto ${only.platform_name} because splitting across additional platforms would add extra delivery/handling fees or violate minimum order thresholds.`,
+        `SmartCart grouped all items onto ${only.platform_name} because splitting across extra stores would add delivery fees or fall below minimum order limits.`,
       );
     }
     if (unlockedFreeDelivery.length > 0) {
@@ -193,31 +170,15 @@ export function OptimizerPage() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full mb-2">
-            <Sparkles className="w-3.5 h-3.5" />
-            Google OR-Tools CP-SAT Solver
-          </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
-            SmartCart Optimization Dashboard
+            SmartCart Strategy Dashboard
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
-            Minimizes total bill across Blinkit, Zepto, Swiggy Instamart & BigBasket including delivery, handling, promos & MOV.
+            Lowest-cost shopping plan across Blinkit, Zepto, Swiggy Instamart & BigBasket.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={handleTestOutOfStock}
-            className="px-3 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold cursor-pointer"
-          >
-            + Test Unavailable Product
-          </button>
-          <button
-            onClick={handleTestSmallCartMov}
-            className="px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 text-xs font-bold cursor-pointer"
-          >
-            Test MOV Shortfall
-          </button>
           <button
             onClick={runOptimize}
             disabled={optimizing}
@@ -409,16 +370,13 @@ export function OptimizerPage() {
                   </div>
                   <div>
                     <h2 className="text-base font-extrabold text-indigo-950">
-                      AI Product Substitution Assistant (Approval Required)
+                      Smart Product Substitutes
                     </h2>
                     <p className="text-xs text-indigo-900 mt-0.5">
-                      Combines semantic embeddings with brand, quantity & specification rules. Never replaces items automatically.
+                      Some items are out of stock on one or more stores. Review and approve a substitute below.
                     </p>
                   </div>
                 </div>
-                <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white border border-indigo-200 text-indigo-800">
-                  Model: {subs.embedding_model}
-                </span>
               </div>
 
               {subs.substitutions.map((group) => {
@@ -761,7 +719,7 @@ export function OptimizerPage() {
                       }`}
                     >
                       <span className="text-[11px] font-bold uppercase text-emerald-700 block">
-                        After Top Add-On (OR-Tools)
+                        After Top Add-On
                       </span>
                       {alert.best_addon_comparison ? (
                         <>
@@ -902,10 +860,10 @@ export function OptimizerPage() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="text-sm font-extrabold text-slate-900">
-                    Optimization Preference Mode (Pareto Trade-Off)
+                    Delivery Preference
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Switch between lowest cost, fastest delivery ETA, or fewest separate rider orders.
+                    Choose between lowest total cost, fastest delivery, or fewest deliveries.
                   </p>
                 </div>
                 <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
@@ -955,14 +913,11 @@ export function OptimizerPage() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">
-                    Optimization Result • {multi.solver_engine} • Sample Data Simulation
+                    Recommended Shopping Plan
                   </span>
                   <h2 className="text-xl sm:text-2xl font-extrabold mt-1">
                     {summary.recommendation_headline}
                   </h2>
-                  <p className="text-[11px] text-slate-300 mt-1">
-                    SmartCart calculates the optimal plan only — orders are never placed automatically.
-                  </p>
                 </div>
                 <div className="px-4 py-3 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 text-right shrink-0">
                   <span className="text-[11px] font-semibold text-emerald-200 block">
@@ -1082,7 +1037,7 @@ export function OptimizerPage() {
                   </p>
                 </div>
                 <p className="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
-                  All totals are computed from PostgreSQL sample listings by the FastAPI + Google OR-Tools solver. No automatic checkout is performed.
+                  Calculated from sample store prices and fees. Review before placing any order.
                 </p>
               </div>
             </div>

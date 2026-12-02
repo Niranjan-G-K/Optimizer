@@ -51,7 +51,7 @@ export function CartDrawer() {
               <div className="text-5xl mb-3">🛒</div>
               <h3 className="font-bold text-slate-800 text-base">Your SmartCart is empty</h3>
               <p className="text-sm text-slate-500 mt-1">
-                Add groceries from the catalogue and let OR-Tools find the cheapest platform split.
+                Add groceries from the catalogue to find the lowest total across stores.
               </p>
               <Link
                 to="/catalogue"

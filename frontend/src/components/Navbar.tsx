@@ -30,18 +30,13 @@ export function Navbar() {
   return (
     <>
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-md">
-      {/* Transparent Sample Data Banner */}
+      {/* Subtle Sample Data Notice */}
       <div className="bg-slate-900 text-slate-200 text-xs py-1.5 px-4">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Database className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-            <span>
-              <strong className="text-amber-300">Sample Data Mode:</strong>{' '}
-              Prices, stock & platform fees across Blinkit, Zepto, Swiggy Instamart & BigBasket are realistic sample data for demonstration (no fabricated live scraping).
-            </span>
-          </div>
-          <span className="text-emerald-400 font-medium hidden sm:inline">
-            Powered by Google OR-Tools CP-SAT
+        <div className="max-w-7xl mx-auto flex items-center justify-center gap-2 text-center">
+          <Database className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+          <span>
+            <strong className="text-amber-300">Sample Data:</strong>{' '}
+            Prices, stock & fees across Blinkit, Zepto, Swiggy Instamart & BigBasket are sample figures for demonstration.
           </span>
         </div>
       </div>

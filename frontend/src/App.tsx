@@ -24,7 +24,7 @@ export function App() {
             </Routes>
           </main>
           <footer className="border-t border-slate-200 bg-white py-6 px-4 text-center text-xs text-slate-500">
-            SmartCart — Smart Grocery Price Comparison & Cart Optimizer • Sample catalog data only • Optimization powered by Google OR-Tools CP-SAT
+            SmartCart — Smart Grocery Price Comparison & Cart Optimizer • Sample pricing data
           </footer>
         </div>
       </CartProvider>

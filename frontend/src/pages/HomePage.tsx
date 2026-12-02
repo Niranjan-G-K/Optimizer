@@ -33,7 +33,7 @@ export function HomePage() {
         <div className="relative z-10 max-w-3xl space-y-6">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-800/80 border border-emerald-500/40 text-emerald-200 text-xs font-semibold">
             <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-            Google OR-Tools Mathematical Cart Optimization
+            Smart Multi-Store Price Optimizer
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
@@ -42,7 +42,7 @@ export function HomePage() {
           </h1>
 
           <p className="text-emerald-100/90 text-base sm:text-lg leading-relaxed">
-            Stop guessing whether Blinkit, Zepto, Swiggy Instamart, or BigBasket is cheaper. Add your groceries once — SmartCart solves the exact lowest-cost split including delivery fees, handling charges, discounts, and minimum order values.
+            Compare Blinkit, Zepto, Swiggy Instamart, and BigBasket in one place. Add your groceries once — SmartCart finds the lowest-cost plan including delivery fees, handling charges, discounts, and minimum order rules.
           </p>
 
           <div className="flex flex-wrap gap-3 pt-2">
@@ -51,14 +51,14 @@ export function HomePage() {
               className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm shadow-lg transition-all cursor-pointer"
             >
               <Sparkles className="w-4 h-4" />
-              Optimize Demo Cart Now
+              Optimize My Cart
               <ArrowRight className="w-4 h-4" />
             </Link>
             <Link
               to="/catalogue"
               className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-sm transition-all"
             >
-              Browse Sample Catalogue
+              Browse Catalogue
             </Link>
           </div>
         </div>
@@ -73,14 +73,14 @@ export function HomePage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-xl font-extrabold text-slate-900">
-              Platform Fee & Minimum Order Rules
+              Store Delivery & Minimum Order Rules
             </h2>
             <p className="text-sm text-slate-500">
-              Every optimization accounts for real-world checkout rules across all 4 platforms (sample configuration).
+              Checkout fees and minimum order thresholds factored into every cart calculation.
             </p>
           </div>
           <span className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">
-            Sample Fee Schedule
+            Sample Rates
           </span>
         </div>
 
@@ -99,7 +99,7 @@ export function HomePage() {
               </div>
               <div className="grid grid-cols-2 gap-2 text-xs pt-1">
                 <div className="bg-slate-50 p-2 rounded-xl">
-                  <span className="text-slate-500 block">Min Order (MOV)</span>
+                  <span className="text-slate-500 block">Minimum Order</span>
                   <span className="font-bold text-slate-900 text-sm">₹{p.minOrderValue}</span>
                 </div>
                 <div className="bg-slate-50 p-2 rounded-xl">
@@ -143,9 +143,9 @@ export function HomePage() {
           <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
             <Layers className="w-5 h-5" />
           </div>
-          <h3 className="font-bold text-slate-900 text-sm">Smart MOV Fillers</h3>
+          <h3 className="font-bold text-slate-900 text-sm">Minimum Order Helper</h3>
           <p className="text-xs text-slate-600 leading-relaxed">
-            Detects Minimum Order Value shortfalls and recommends useful everyday staples with exact net-cost math before you add anything.
+            Detects minimum order shortfalls and suggests useful staples or store switches with clear cost math.
           </p>
         </div>
 
