@@ -92,6 +92,54 @@ def sample_catalog():
             tags=["bread", "bakery"],
             listings={"zepto": ListingInput(price=42, mrp=45, in_stock=True)},
         ),
+        ProductRecord(
+            product_id="sugar-1kg",
+            slug="madhur-pure-sugar-1kg",
+            name="Madhur Pure & Hygienic Sugar",
+            brand="Madhur",
+            category="Staples & Cooking",
+            unit="1 kg",
+            description="Refined white sugar for tea and coffee.",
+            image_emoji="🍚",
+            tags=["sugar", "coffee", "tea"],
+            listings={"bigbasket": ListingInput(price=49, mrp=60, in_stock=True)},
+        ),
+        ProductRecord(
+            product_id="toor-dal-1kg",
+            slug="tata-sampann-toor-dal-1kg",
+            name="Tata Sampann Unpolished Toor Dal",
+            brand="Tata",
+            category="Staples & Cooking",
+            unit="1 kg",
+            description="Unpolished toor dal.",
+            image_emoji="🫘",
+            tags=["dal", "pulses", "staple"],
+            listings={"bigbasket": ListingInput(price=164, mrp=205, in_stock=True)},
+        ),
+        ProductRecord(
+            product_id="garam-masala-100g",
+            slug="everest-garam-masala-100g",
+            name="Everest Garam Masala Powder",
+            brand="Everest",
+            category="Staples & Cooking",
+            unit="100 g",
+            description="Spice blend for dal and curry.",
+            image_emoji="🌶️",
+            tags=["masala", "spices", "dal"],
+            listings={"bigbasket": ListingInput(price=79, mrp=95, in_stock=True)},
+        ),
+        ProductRecord(
+            product_id="turmeric-100g",
+            slug="everest-turmeric-powder-100g",
+            name="Everest Turmeric Powder (Haldi)",
+            brand="Everest",
+            category="Staples & Cooking",
+            unit="100 g",
+            description="Pure turmeric powder for dal.",
+            image_emoji="🟡",
+            tags=["turmeric", "haldi", "masala", "dal"],
+            listings={"bigbasket": ListingInput(price=35, mrp=42, in_stock=True)},
+        ),
     ]
 
 
@@ -156,4 +204,30 @@ def test_copilot_handles_natural_sentences_synonyms_and_space_separated_lists():
     )
     veg_ids = {i["product_id"] for i in veg_res["recommended_items"]}
     assert {"tomato-500", "onion-1kg"}.issubset(veg_ids)
+
+
+def test_copilot_single_dish_companion_expansion_for_coffee_and_dal():
+    coffee_res = build_copilot_plan(
+        CopilotRequest(
+            prompt="coffee for 2 people",
+            catalog=sample_catalog(),
+        )
+    )
+    coffee_ids = {i["product_id"] for i in coffee_res["recommended_items"]}
+    assert {"coffee-90", "milk-500", "sugar-1kg"}.issubset(coffee_ids)
+
+    dal_res = build_copilot_plan(
+        CopilotRequest(
+            prompt="dal",
+            catalog=sample_catalog(),
+        )
+    )
+    dal_ids = {i["product_id"] for i in dal_res["recommended_items"]}
+    assert {
+        "toor-dal-1kg",
+        "garam-masala-100g",
+        "turmeric-100g",
+        "tomato-500",
+        "onion-1kg",
+    }.issubset(dal_ids)
 

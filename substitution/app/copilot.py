@@ -32,6 +32,8 @@ MEAL_RECIPES: List[Tuple[Tuple[str, ...], str, List[Tuple[str, int]]]] = [
             ("salted butter", 1),
             ("tomatoes", 1),
             ("red onions", 1),
+            ("kitchen king masala", 1),
+            ("garam masala", 1),
             ("coriander", 1),
             ("chakki atta", 1),
         ],
@@ -42,6 +44,8 @@ MEAL_RECIPES: List[Tuple[Tuple[str, ...], str, List[Tuple[str, int]]]] = [
         [
             ("toor dal", 1),
             ("basmati rice", 1),
+            ("turmeric powder", 1),
+            ("garam masala", 1),
             ("chakki atta", 1),
             ("sunflower oil", 1),
             ("tata salt", 1),
@@ -69,6 +73,7 @@ MEAL_RECIPES: List[Tuple[Tuple[str, ...], str, List[Tuple[str, int]]]] = [
             ("salted butter", 1),
             ("brown eggs", 1),
             ("instant coffee", 1),
+            ("pure sugar", 1),
         ],
     ),
     (
@@ -91,16 +96,17 @@ MEAL_RECIPES: List[Tuple[Tuple[str, ...], str, List[Tuple[str, int]]]] = [
             ("salted butter", 1),
             ("red onions", 1),
             ("tomatoes", 1),
+            ("turmeric powder", 1),
         ],
     ),
     (
-        ("chai", "tea", "coffee break"),
+        ("coffee break", "tea break"),
         "Tea & Coffee Refreshments",
         [
             ("tea gold", 1),
             ("instant coffee", 1),
             ("toned milk", 1),
-            ("potato chips", 1),
+            ("pure sugar", 1),
         ],
     ),
     (
@@ -148,8 +154,66 @@ MEAL_RECIPES: List[Tuple[Tuple[str, ...], str, List[Tuple[str, int]]]] = [
             ("basmati rice", 1),
             ("red onions", 1),
             ("tomatoes", 1),
+            ("garam masala", 1),
+            ("pure cow ghee", 1),
             ("coriander", 1),
+        ],
+    ),
+]
+
+# Single-item dish/beverage culinary companion expansion (triggered when prompt asks
+# to prepare/make a single item like "coffee for 2 people", "dal", "tea", "oats")
+SINGLE_DISH_COMPANIONS: List[Tuple[Tuple[str, ...], str, List[Tuple[str, int]]]] = [
+    (
+        ("coffee", "espresso", "cappuccino", "latte", "filter coffee"),
+        "Coffee Preparation (Coffee, Milk & Sugar)",
+        [
+            ("instant coffee", 1),
+            ("toned milk", 1),
+            ("pure sugar", 1),
+        ],
+    ),
+    (
+        ("dal", "dal fry", "dal tadka", "toor dal", "arhar dal", "lentils"),
+        "Dal Preparation (Dal, Masalas & Tadka)",
+        [
+            ("toor dal", 1),
+            ("turmeric powder", 1),
+            ("garam masala", 1),
+            ("tomatoes", 1),
+            ("red onions", 1),
             ("sunflower oil", 1),
+            ("tata salt", 1),
+            ("coriander", 1),
+        ],
+    ),
+    (
+        ("tea", "chai", "masala chai"),
+        "Tea / Chai Preparation (Tea, Milk & Sugar)",
+        [
+            ("tea gold", 1),
+            ("toned milk", 1),
+            ("pure sugar", 1),
+        ],
+    ),
+    (
+        ("noodles", "maggi"),
+        "Noodles & Veggie Prep",
+        [
+            ("masala noodles", 1),
+            ("tomatoes", 1),
+            ("red onions", 1),
+            ("salted butter", 1),
+        ],
+    ),
+    (
+        ("oats", "oatmeal", "porridge"),
+        "Oatmeal Breakfast Prep",
+        [
+            ("rolled oats", 1),
+            ("toned milk", 1),
+            ("forest honey", 1),
+            ("bananas", 1),
         ],
     ),
 ]
@@ -293,6 +357,21 @@ def _extract_intents(
                 continue
 
         intents.append((cleaned_phrase, qty, f'Matched "{cleaned_phrase}"'))
+
+    # 3. Single-dish / single-beverage companion expansion:
+    # When user enters a single dish/drink (e.g., "coffee for 2 people", "dal", "make tea"),
+    # expand to all preparation ingredients (unlike multi-item lists like "milk, bread, coffee").
+    if len(intents) == 1:
+        single_term, single_qty, _ = intents[0]
+        expanded_single: List[Tuple[str, int, str]] = []
+        for triggers, scenario_label, bundle_items in SINGLE_DISH_COMPANIONS:
+            if any(re.search(rf"\b{re.escape(t)}\b", single_term) for t in triggers):
+                eff_scale = max(scale, single_qty)
+                for term, base_qty in bundle_items:
+                    expanded_single.append(
+                        (term, base_qty * eff_scale, f"Included for {scenario_label}")
+                    )
+                return scenario_label, expanded_single
 
     return None, intents
 
