@@ -8,6 +8,7 @@ import { productsRouter } from './routes/products.js';
 import { cartRouter } from './routes/cart.js';
 import { optimizeRouter } from './routes/optimize.js';
 import { substitutionsRouter } from './routes/substitutions.js';
+import { copilotRouter } from './routes/copilot.js';
 import { optionalAuth } from './middleware/auth.js';
 
 export function createApp() {
@@ -68,6 +69,7 @@ export function createApp() {
   app.use('/api/cart', cartRouter);
   app.use('/api/optimize', optimizeRouter);
   app.use('/api/substitutions', substitutionsRouter);
+  app.use('/api/copilot', copilotRouter);
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'API route not found' });

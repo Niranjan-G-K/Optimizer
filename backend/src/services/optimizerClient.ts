@@ -2,7 +2,12 @@ import { prisma } from '../lib/prisma.js';
 
 const OPTIMIZER_URL = process.env.OPTIMIZER_URL || 'http://127.0.0.1:8001';
 
-export async function runCartOptimization(sessionId: string) {
+export type StrategyMode = 'cheapest' | 'express' | 'eco';
+
+export async function runCartOptimization(
+  sessionId: string,
+  strategyMode: StrategyMode = 'cheapest',
+) {
   const [platforms, cart, allProducts] = await Promise.all([
     prisma.platform.findMany({ orderBy: { etaMinutes: 'asc' } }),
     prisma.cart.findUnique({
@@ -155,6 +160,7 @@ export async function runCartOptimization(sessionId: string) {
       platforms: platformPayload,
       items: itemsPayload,
       filler_catalog: fillerCatalog,
+      strategy_mode: strategyMode,
     }),
   });
 

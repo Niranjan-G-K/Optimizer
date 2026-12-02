@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from .copilot import CopilotRequest, build_copilot_plan
 from .embeddings import embedder
 from .engine import SubstitutionRequest, generate_substitutions
 
@@ -30,3 +31,8 @@ def health():
 @app.post("/substitute")
 def substitute(payload: SubstitutionRequest):
     return generate_substitutions(payload)
+
+
+@app.post("/copilot")
+def copilot(payload: CopilotRequest):
+    return build_copilot_plan(payload)

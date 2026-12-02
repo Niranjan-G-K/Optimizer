@@ -132,6 +132,60 @@ cartRouter.post('/items', async (req, res, next) => {
   }
 });
 
+const bulkAddSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        productId: z.string().trim().min(1).max(64),
+        quantity: z.number().int().min(1).max(50).default(1),
+      }),
+    )
+    .min(1)
+    .max(30),
+});
+
+cartRouter.post('/bulk-add', async (req, res, next) => {
+  try {
+    const parsed = bulkAddSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid bulk-add items', details: parsed.error.flatten() });
+      return;
+    }
+
+    const requestedIds = Array.from(new Set(parsed.data.items.map((i) => i.productId)));
+    const foundProducts = await prisma.product.findMany({
+      where: { id: { in: requestedIds } },
+      select: { id: true },
+    });
+    if (foundProducts.length !== requestedIds.length) {
+      res.status(404).json({ error: 'One or more products were not found' });
+      return;
+    }
+
+    const { sessionId, userId } = resolveSessionContext(req);
+    const cart = await prisma.cart.upsert({
+      where: { sessionId },
+      update: userId ? { userId } : {},
+      create: { sessionId, ...(userId ? { userId } : {}) },
+    });
+
+    await prisma.$transaction(async (tx) => {
+      for (const item of parsed.data.items) {
+        await tx.cartItem.upsert({
+          where: { cartId_productId: { cartId: cart.id, productId: item.productId } },
+          update: { quantity: { increment: item.quantity } },
+          create: { cartId: cart.id, productId: item.productId, quantity: item.quantity },
+        });
+      }
+    });
+
+    const updated = await getOrCreateCart(sessionId, userId);
+    res.status(201).json(updated);
+  } catch (err) {
+    next(err);
+  }
+});
+
 const updateQtySchema = z.object({
   quantity: z.number().int().min(0).max(50),
 });

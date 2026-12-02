@@ -594,3 +594,60 @@ def test_mov_no_suitable_addon_exists_filters_expensive_items():
     assert alert["no_suitable_addon_reason"] is not None
 
 
+def test_multi_objective_pareto_modes_cheapest_express_eco():
+    # BigBasket is cheaper (₹200, 25m) while Blinkit & Zepto are faster (10-12m, ₹235/₹230)
+    req_cheapest = OptimizeRequest(
+        platforms=make_platforms(),
+        strategy_mode="cheapest",
+        items=[
+            CartItemInput(
+                product_id="p1",
+                slug="atta",
+                name="Atta 5kg",
+                brand="Aashirvaad",
+                category="Staples",
+                unit="5 kg",
+                image_emoji="🌾",
+                quantity=1,
+                listings={
+                    "blinkit": ListingInput(price=270, mrp=280, in_stock=True),
+                    "zepto": ListingInput(price=280, mrp=280, in_stock=True),
+                    "bigbasket": ListingInput(price=200, mrp=280, in_stock=True),
+                },
+            ),
+            CartItemInput(
+                product_id="p2",
+                slug="coffee",
+                name="Coffee 90g",
+                brand="Nescafe",
+                category="Beverages",
+                unit="90 g",
+                image_emoji="☕",
+                quantity=1,
+                listings={
+                    "blinkit": ListingInput(price=235, mrp=300, in_stock=True),
+                    "zepto": ListingInput(price=200, mrp=300, in_stock=True),
+                    "bigbasket": ListingInput(price=280, mrp=300, in_stock=True),
+                },
+            ),
+        ],
+    )
+    res_cheap = optimize_cart(req_cheapest)
+    assert res_cheap["strategy_mode"] == "cheapest"
+    assert res_cheap["multi_platform"]["total_cost"] == 440.0
+    assert res_cheap["multi_platform"]["platforms_used"] == 2
+    assert len(res_cheap["pareto_modes"]) == 3
+
+    # Express mode prefers fast 10-12 min stores over 25 min BigBasket
+    req_express = req_cheapest.model_copy(update={"strategy_mode": "express"})
+    res_exp = optimize_cart(req_express)
+    assert res_exp["multi_platform"]["max_eta_minutes"] <= 12
+
+    # Eco mode strictly minimizes number of separate orders (1 rider trip)
+    req_eco = req_cheapest.model_copy(update={"strategy_mode": "eco"})
+    res_eco = optimize_cart(req_eco)
+    assert res_eco["multi_platform"]["platforms_used"] == 1
+    assert res_eco["multi_platform"]["total_cost"] == 480.0
+
+
+

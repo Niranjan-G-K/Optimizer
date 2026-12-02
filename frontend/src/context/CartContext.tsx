@@ -20,6 +20,7 @@ interface CartContextValue {
   register: (name: string, email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   addItem: (productId: string, quantity?: number, label?: string) => Promise<void>;
+  bulkAddItems: (items: Array<{ productId: string; quantity: number }>) => Promise<void>;
   updateQty: (productId: string, quantity: number) => Promise<void>;
   removeItem: (productId: string) => Promise<void>;
   replaceItem: (
@@ -119,6 +120,16 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     [pushToast],
   );
 
+  const bulkAddItems = useCallback(
+    async (items: Array<{ productId: string; quantity: number }>) => {
+      const updated = await api.bulkAddToCart(items);
+      setCart(updated);
+      const totalAdded = items.reduce((s, i) => s + i.quantity, 0);
+      pushToast(`Added ${totalAdded} AI-matched units to SmartCart`);
+    },
+    [pushToast],
+  );
+
   const updateQty = useCallback(async (productId: string, quantity: number) => {
     const updated = await api.updateCartQty(productId, quantity);
     setCart(updated);
@@ -169,6 +180,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         register,
         logout,
         addItem,
+        bulkAddItems,
         updateQty,
         removeItem,
         replaceItem,

@@ -137,6 +137,37 @@ describe('SmartCart Backend REST API', () => {
     expect(optRes.body.multi_platform.total_cost).toBeLessThanOrEqual(
       optRes.body.comparison_summary.best_single_total,
     );
+
+    // 4. Multi-objective modes (express / eco) return pareto_modes
+    const expressRes = await request(app)
+      .post('/api/optimize')
+      .set('x-session-id', TEST_SESSION)
+      .send({ mode: 'express' });
+    expect(expressRes.status).toBe(200);
+    expect(expressRes.body.strategy_mode).toBe('express');
+    expect(expressRes.body.pareto_modes).toHaveLength(3);
+  }, 30000);
+
+  it('AI Copilot: plans meal ingredients, respects budget, and bulk-adds approved items', async () => {
+    const planRes = await request(app)
+      .post('/api/copilot/plan')
+      .send({ prompt: 'Ingredients for paneer butter masala for 4 people' });
+    expect(planRes.status).toBe(200);
+    expect(planRes.body.detected_scenario).toContain('Paneer Butter Masala');
+    expect(planRes.body.recommended_items.length).toBeGreaterThanOrEqual(3);
+    expect(planRes.body.requires_approval).toBe(true);
+
+    const bulkRes = await request(app)
+      .post('/api/cart/bulk-add')
+      .set('x-session-id', TEST_SESSION)
+      .send({
+        items: planRes.body.recommended_items.slice(0, 2).map((i: { product_id: string; quantity: number }) => ({
+          productId: i.product_id,
+          quantity: i.quantity,
+        })),
+      });
+    expect(bulkRes.status).toBe(201);
+    expect(bulkRes.body.totalItems).toBeGreaterThanOrEqual(2);
   }, 30000);
 
   it('Authentication: register, duplicate rejection, login, invalid password, and protected /me', async () => {

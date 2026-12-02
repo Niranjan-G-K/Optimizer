@@ -22,6 +22,7 @@ import { CostComparisonChart } from '../components/CostComparisonChart';
 import type {
   OptimizationResponse,
   Product,
+  StrategyMode,
   SubstitutionCandidate,
   SubstitutionResponse,
 } from '../types';
@@ -37,6 +38,7 @@ export function OptimizerPage() {
     pushToast,
   } = useCart();
 
+  const [strategyMode, setStrategyMode] = useState<StrategyMode>('cheapest');
   const [opt, setOpt] = useState<OptimizationResponse | null>(null);
   const [subs, setSubs] = useState<SubstitutionResponse | null>(null);
   const [rejectedSubs, setRejectedSubs] = useState<Record<string, boolean>>({});
@@ -50,7 +52,7 @@ export function OptimizerPage() {
     setError(null);
     try {
       const [optResult, subResult] = await Promise.all([
-        api.optimizeCart(),
+        api.optimizeCart(strategyMode),
         api.getSubstitutions().catch(() => null),
       ]);
       setOpt(optResult);
@@ -60,7 +62,7 @@ export function OptimizerPage() {
     } finally {
       setOptimizing(false);
     }
-  }, []);
+  }, [strategyMode]);
 
   useEffect(() => {
     api
@@ -893,6 +895,59 @@ export function OptimizerPage() {
                 </div>
               </div>
             )}
+
+          {/* 2B. Multi-Objective Strategy Modes (Cheapest vs Express vs Eco) */}
+          {opt?.pareto_modes && opt.pareto_modes.length > 0 && (
+            <div className="bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-extrabold text-slate-900">
+                    Optimization Preference Mode (Pareto Trade-Off)
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Switch between lowest cost, fastest delivery ETA, or fewest separate rider orders.
+                  </p>
+                </div>
+                <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                  Active: {strategyMode.toUpperCase()}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {opt.pareto_modes.map((pm) => {
+                  const active = pm.mode === strategyMode;
+                  return (
+                    <button
+                      key={pm.mode}
+                      onClick={() => setStrategyMode(pm.mode)}
+                      className={`text-left p-3.5 rounded-2xl border transition-all cursor-pointer ${
+                        active
+                          ? 'border-emerald-500 bg-emerald-50/70 ring-2 ring-emerald-500/20'
+                          : 'border-slate-200 bg-slate-50/50 hover:border-slate-300'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-extrabold text-slate-900">
+                          {pm.label}
+                        </span>
+                        <span className="text-sm font-extrabold text-emerald-700">
+                          ₹{pm.total_cost.toFixed(0)}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 mt-0.5">{pm.description}</p>
+                      <div className="flex items-center gap-2 mt-2 text-[11px] font-semibold text-slate-700">
+                        <span>⏱ ≤{pm.max_eta_minutes}m</span>
+                        <span>•</span>
+                        <span>
+                          {pm.platforms_used} order{pm.platforms_used > 1 ? 's' : ''}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {/* 3. Single-Platform vs Multi-Platform Savings Summary */}
           {summary && multi && (

@@ -1,8 +1,10 @@
 import type {
   Cart,
+  CopilotPlanResponse,
   OptimizationResponse,
   Platform,
   Product,
+  StrategyMode,
   SubstitutionResponse,
 } from '../types';
 
@@ -127,15 +129,27 @@ export const api = {
       method: 'DELETE',
     }),
 
-  optimizeCart: () =>
+  optimizeCart: (mode: StrategyMode = 'cheapest') =>
     apiFetch<OptimizationResponse>('/api/optimize', {
       method: 'POST',
-      body: JSON.stringify({ sessionId: getSessionId() }),
+      body: JSON.stringify({ sessionId: getSessionId(), mode }),
     }),
 
   getSubstitutions: () =>
     apiFetch<SubstitutionResponse>('/api/substitutions', {
       method: 'POST',
       body: JSON.stringify({ sessionId: getSessionId() }),
+    }),
+
+  planCopilotCart: (prompt: string, budget?: number) =>
+    apiFetch<CopilotPlanResponse>('/api/copilot/plan', {
+      method: 'POST',
+      body: JSON.stringify({ prompt, ...(budget ? { budget } : {}) }),
+    }),
+
+  bulkAddToCart: (items: Array<{ productId: string; quantity: number }>) =>
+    apiFetch<Cart>('/api/cart/bulk-add', {
+      method: 'POST',
+      body: JSON.stringify({ items }),
     }),
 };

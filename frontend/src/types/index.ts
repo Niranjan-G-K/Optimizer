@@ -317,18 +317,34 @@ export interface SinglePlatformSummary {
   mov_suggestions: MovRecommendation[];
 }
 
+export type StrategyMode = 'cheapest' | 'express' | 'eco';
+
+export interface ParetoModeSummary {
+  mode: StrategyMode;
+  label: string;
+  description: string;
+  total_cost: number;
+  platforms_used: number;
+  max_eta_minutes: number;
+  platform_names: string[];
+  is_selected: boolean;
+}
+
 export interface OptimizationResponse {
   sessionId: string;
   isSampleData: boolean;
   itemCount: number;
+  strategy_mode?: StrategyMode;
   status: 'EMPTY_CART' | 'OPTIMIZED' | 'MOV_NOT_MET' | 'PARTIAL_AVAILABILITY' | 'ALL_ITEMS_UNAVAILABLE';
   has_valid_plan?: boolean;
   no_valid_plan_reason?: string | null;
   multi_platform: {
     solver_status: string;
     solver_engine: string;
+    strategy_mode?: StrategyMode;
     mov_enforced: boolean;
     platforms_used: number;
+    max_eta_minutes?: number;
     items_subtotal: number;
     mrp_total: number;
     item_discounts?: number;
@@ -338,6 +354,7 @@ export interface OptimizationResponse {
     total_cost: number;
     allocations: PlatformAllocation[];
   } | null;
+  pareto_modes?: ParetoModeSummary[];
   single_platform_comparison: SinglePlatformSummary[];
   comparison_summary: {
     best_single_platform_slug: string;
@@ -417,4 +434,38 @@ export interface SubstitutionResponse {
   embedding_model: string;
   items_analyzed: number;
   substitutions: UnavailableSubstitutionGroup[];
+}
+
+export interface CopilotItem {
+  product_id: string;
+  slug: string;
+  name: string;
+  brand: string;
+  category: string;
+  unit: string;
+  image_emoji: string;
+  quantity: number;
+  best_price: number;
+  estimated_line_total: number;
+  best_platform: string;
+  best_platform_name: string;
+  available_platforms: string[];
+  confidence_score: number;
+  reason: string;
+  requires_approval: boolean;
+}
+
+export interface CopilotPlanResponse {
+  isSampleData: boolean;
+  prompt: string;
+  embedding_model: string;
+  detected_scenario: string | null;
+  budget: number | null;
+  servings: number;
+  recommended_items: CopilotItem[];
+  budget_trimmed_items: CopilotItem[];
+  unmatched_terms: string[];
+  estimated_floor_total: number;
+  within_budget: boolean;
+  requires_approval: boolean;
 }

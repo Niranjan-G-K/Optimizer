@@ -117,11 +117,13 @@ Supports guest sessions via `x-session-id` or authenticated users via `Authoriza
 - `PATCH /api/cart/items/:productId` — `{ quantity }` (`0..50`; `0` removes item)
 - `DELETE /api/cart/items/:productId` — Remove item
 - `POST /api/cart/replace` — `{ oldProductId, newProductId, quantity? }` (user-approved swap)
+- `POST /api/cart/bulk-add` — `{ items: [{ productId, quantity }] }` (bulk add approved AI Copilot items)
 - `DELETE /api/cart` — Clear cart
 
-### Optimization & AI Substitution
-- `POST /api/optimize` — Calls FastAPI OR-Tools (`8001`); returns `multi_platform`, `single_platform_comparison`, `comparison_summary`, `mov_intelligence`, `missing_items`, `has_valid_plan`
+### Optimization, AI Copilot & Substitution
+- `POST /api/optimize` — `{ mode?: "cheapest" | "express" | "eco" }`; calls FastAPI OR-Tools (`8001`); returns `multi_platform`, `pareto_modes`, `single_platform_comparison`, `comparison_summary`, `mov_intelligence`, `missing_items`, `has_valid_plan`
 - `POST /api/substitutions` — Calls FastAPI FastEmbed (`8002`); returns 4-tier prioritized alternatives with `match_score`, `reason`, `spec_warning`, `price_difference`, and `available_platforms`
+- `POST /api/copilot/plan` — `{ prompt, budget? }`; matches natural-language meals or shopping lists semantically against the catalog with optional budget cap and explicit approval requirement
 
 ---
 

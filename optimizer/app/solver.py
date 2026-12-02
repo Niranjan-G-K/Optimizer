@@ -68,6 +68,7 @@ class OptimizeRequest(BaseModel):
     platforms: List[PlatformConfig]
     items: List[CartItemInput]
     filler_catalog: List[FillerCandidate] = Field(default_factory=list)
+    strategy_mode: Literal["cheapest", "express", "eco"] = "cheapest"
 
 
 def to_paise(amount: float) -> int:
@@ -379,6 +380,7 @@ def _solve_cp_sat(
     platforms: List[PlatformConfig],
     solvable_items: List[CartItemInput],
     enforce_mov: bool,
+    strategy_mode: Literal["cheapest", "express", "eco"] = "cheapest",
 ) -> Optional[dict]:
     model = cp_model.CpModel()
     num_items = len(solvable_items)
@@ -460,9 +462,18 @@ def _solve_cp_sat(
         )
         platform_costs.append(plat_cost)
 
-    # Exact paise cost scaled by 100 + platform count tie-breaker (prefer fewer orders on ties)
+    # Multi-objective CP-SAT formulation:
+    # - cheapest: exact minimum total cost (tie-broken by fewer platforms)
+    # - express: penalize slow delivery platforms (eta_minutes * ₹5/min) to favor 10-15m quick commerce
+    # - eco: strictly minimize separate rider trips first, then total cost
     total_cost_expr = sum(platform_costs)
-    model.Minimize(total_cost_expr * 100 + sum(y))
+    if strategy_mode == "eco":
+        model.Minimize(sum(y) * 100_000_000 + total_cost_expr)
+    elif strategy_mode == "express":
+        eta_penalty_paise = sum(plat.eta_minutes * 500 * y[p_idx] for p_idx, plat in enumerate(platforms))
+        model.Minimize((total_cost_expr + eta_penalty_paise) * 100 + sum(y))
+    else:
+        model.Minimize(total_cost_expr * 100 + sum(y))
 
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = 5.0
@@ -562,11 +573,15 @@ def _solve_cp_sat(
     item_disc_tot = round(max(0.0, mrp_tot_float - items_sub_float), 2)
     promo_tot = from_paise(total_promo_paise)
 
+    max_eta_minutes = max((a["eta_minutes"] for a in allocations), default=0)
+
     return {
         "solver_status": "OPTIMAL" if status == cp_model.OPTIMAL else "FEASIBLE",
         "solver_engine": "Google OR-Tools CP-SAT",
+        "strategy_mode": strategy_mode,
         "mov_enforced": enforce_mov,
         "platforms_used": len(allocations),
+        "max_eta_minutes": max_eta_minutes,
         "items_subtotal": items_sub_float,
         "mrp_total": mrp_tot_float,
         "item_discounts": item_disc_tot,
@@ -833,9 +848,11 @@ def optimize_cart(req: OptimizeRequest) -> dict:
     if not req.items:
         return {
             "status": "EMPTY_CART",
+            "strategy_mode": req.strategy_mode,
             "has_valid_plan": False,
             "no_valid_plan_reason": "Add items to your unified cart to generate a purchasing plan.",
             "multi_platform": None,
+            "pareto_modes": [],
             "single_platform_comparison": [],
             "comparison_summary": None,
             "missing_items": [],
@@ -902,15 +919,52 @@ def optimize_cart(req: OptimizeRequest) -> dict:
 
     # 3. Solve Multi-Platform Optimization via Google OR-Tools
     multi_result = None
+    pareto_modes: List[dict] = []
     mov_recommendations: List[dict] = []
     status = "OPTIMIZED"
 
     if solvable_items:
-        multi_result = _solve_cp_sat(req.platforms, solvable_items, enforce_mov=True)
+        multi_result = _solve_cp_sat(
+            req.platforms, solvable_items, enforce_mov=True, strategy_mode=req.strategy_mode
+        )
+        enforce_flag = True
         if multi_result is None:
             # Cart total is too small to satisfy any platform's MOV; solve relaxed & recommend fillers
             status = "MOV_NOT_MET"
-            multi_result = _solve_cp_sat(req.platforms, solvable_items, enforce_mov=False)
+            enforce_flag = False
+            multi_result = _solve_cp_sat(
+                req.platforms, solvable_items, enforce_mov=False, strategy_mode=req.strategy_mode
+            )
+
+        # Compute Pareto frontier summary across all 3 strategy modes
+        mode_labels = {
+            "cheapest": ("Cheapest Split", "Lowest total ₹ cost"),
+            "express": ("Express Fastest", "Prioritizes 10–15m quick delivery"),
+            "eco": ("Eco Single-Rider", "Minimizes separate delivery trips"),
+        }
+        for mode_key in ("cheapest", "express", "eco"):
+            if mode_key == req.strategy_mode and multi_result is not None:
+                mode_res = multi_result
+            else:
+                mode_res = _solve_cp_sat(
+                    req.platforms, solvable_items, enforce_mov=enforce_flag, strategy_mode=mode_key
+                )
+            if mode_res:
+                label, desc = mode_labels[mode_key]
+                pareto_modes.append(
+                    {
+                        "mode": mode_key,
+                        "label": label,
+                        "description": desc,
+                        "total_cost": mode_res["total_cost"],
+                        "platforms_used": mode_res["platforms_used"],
+                        "max_eta_minutes": mode_res["max_eta_minutes"],
+                        "platform_names": [a["platform_name"] for a in mode_res["allocations"]],
+                        "is_selected": mode_key == req.strategy_mode,
+                    }
+                )
+
+        if status == "MOV_NOT_MET":
             if multi_result and multi_result["allocations"]:
                 primary_alloc = multi_result["allocations"][0]
                 plat_cfg = next(
@@ -1084,9 +1138,11 @@ def optimize_cart(req: OptimizeRequest) -> dict:
 
     return {
         "status": status,
+        "strategy_mode": req.strategy_mode,
         "has_valid_plan": bool(multi_result and multi_result["mov_enforced"]),
         "no_valid_plan_reason": no_valid_plan_reason,
         "multi_platform": multi_result,
+        "pareto_modes": pareto_modes,
         "single_platform_comparison": single_platforms,
         "comparison_summary": comparison_summary,
         "missing_items": globally_missing,

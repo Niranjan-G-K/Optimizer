@@ -9,13 +9,16 @@ import {
   Database,
   User as UserIcon,
   LogOut,
+  Wand2,
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { AuthModal } from './AuthModal';
+import { AiCopilotModal } from './AiCopilotModal';
 
 export function Navbar() {
   const { cart, user, logout, setDrawerOpen } = useCart();
   const [authOpen, setAuthOpen] = useState(false);
+  const [copilotOpen, setCopilotOpen] = useState(false);
 
   const navClass = ({ isActive }: { isActive: boolean }) =>
     `flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold transition-all ${
@@ -77,6 +80,13 @@ export function Navbar() {
         </nav>
 
         <div className="flex items-center gap-2.5">
+          <button
+            onClick={() => setCopilotOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 text-xs font-extrabold cursor-pointer"
+          >
+            <Wand2 className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">AI Copilot</span>
+          </button>
           {user ? (
             <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-800">
               <UserIcon className="w-3.5 h-3.5 text-emerald-600" />
@@ -114,6 +124,7 @@ export function Navbar() {
         </div>
       </div>
       <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
+      <AiCopilotModal open={copilotOpen} onClose={() => setCopilotOpen(false)} />
 
       {/* Mobile Nav */}
       <div className="md:hidden border-t border-slate-100 px-3 py-2 flex items-center justify-around bg-white">
