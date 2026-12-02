@@ -134,3 +134,26 @@ def test_copilot_flags_unmatched_terms_without_hallucination():
     assert "milk-500" in rec_ids
     assert len(res["unmatched_terms"]) == 1
     assert "salmon" in res["unmatched_terms"][0]
+
+
+def test_copilot_handles_natural_sentences_synonyms_and_space_separated_lists():
+    # Space-separated items + Hindi/common synonym ("tamatar", "doodh", "makhan") + filler words
+    res = build_copilot_plan(
+        CopilotRequest(
+            prompt="please get me doodh makhan tamatar for home",
+            catalog=sample_catalog(),
+        )
+    )
+    rec_ids = {i["product_id"] for i in res["recommended_items"]}
+    assert {"milk-500", "butter-100", "tomato-500"}.issubset(rec_ids)
+
+    # Broad category prompt ("vegetables") returns multiple relevant veggies
+    veg_res = build_copilot_plan(
+        CopilotRequest(
+            prompt="show me fresh vegetables",
+            catalog=sample_catalog(),
+        )
+    )
+    veg_ids = {i["product_id"] for i in veg_res["recommended_items"]}
+    assert {"tomato-500", "onion-1kg"}.issubset(veg_ids)
+

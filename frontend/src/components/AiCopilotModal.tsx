@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   X,
+  ArrowLeft,
+  Search,
   Sparkles,
   Wand2,
   Check,
@@ -9,6 +11,7 @@ import {
   Plus,
   AlertCircle,
   ShieldCheck,
+  RotateCcw,
 } from 'lucide-react';
 import { api } from '../api/client';
 import { useCart } from '../context/CartContext';
@@ -19,7 +22,8 @@ const EXAMPLE_PROMPTS = [
   'Ingredients for paneer butter masala for 4 people',
   'High-protein breakfast under 350',
   '2 milk, bread, butter, eggs and coffee',
-  'Dal, rice, atta, oil and onions',
+  'Fresh fruits and vegetables',
+  'Chai and evening snacks',
 ];
 
 export function AiCopilotModal({
@@ -40,6 +44,15 @@ export function AiCopilotModal({
   const [loading, setLoading] = useState(false);
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -72,6 +85,13 @@ export function AiCopilotModal({
     e.preventDefault();
     if (!prompt.trim()) return;
     runPlan(prompt.trim());
+  };
+
+  const handleReset = () => {
+    setPrompt('');
+    setBudget('');
+    setPlan(null);
+    setError(null);
   };
 
   const handleApproveAll = async () => {
@@ -109,43 +129,60 @@ export function AiCopilotModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="fixed inset-0 bg-slate-900/55 backdrop-blur-xs" onClick={onClose} />
       <div className="relative z-10 w-full max-w-2xl bg-white rounded-3xl border border-slate-200 shadow-2xl flex flex-col max-h-[90vh] overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-gradient-to-r from-emerald-950 to-slate-900 text-white">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-amber-300">
-              <Wand2 className="w-5 h-5" />
+        {/* Sticky Top Header with Explicit Back + Close */}
+        <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-gradient-to-r from-emerald-950 to-slate-900 text-white shrink-0">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={onClose}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              Back
+            </button>
+            <div className="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-amber-300">
+              <Wand2 className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-base font-extrabold">AI Meal & List-to-Cart Copilot</h2>
-              <p className="text-[11px] text-emerald-200">
-                Matches natural-language meals & lists via BGE semantic embeddings • Approval required
+              <h2 className="text-sm sm:text-base font-extrabold">
+                AI Meal & List-to-Cart Copilot
+              </h2>
+              <p className="text-[11px] text-emerald-200 hidden sm:block">
+                Type any meal, category, or grocery list • BGE semantic matching
               </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Close AI Copilot"
             className="p-1.5 rounded-lg text-slate-300 hover:bg-white/10 cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="p-6 overflow-y-auto space-y-5">
-          <form onSubmit={handleSubmit} className="space-y-3">
-            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-              <input
-                type="text"
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-                placeholder="e.g. Ingredients for paneer butter masala for 4 people under 400"
-                className="sm:col-span-9 px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              />
+        {/* Always-Visible Sticky Search Form (never scrolls out of view) */}
+        <div className="px-5 py-4 border-b border-slate-200 bg-slate-50/70 space-y-3 shrink-0">
+          <form onSubmit={handleSubmit} className="space-y-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+              <div className="sm:col-span-9 relative">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={prompt}
+                  onChange={(e) => setPrompt(e.target.value)}
+                  placeholder="Type anything: e.g. tea snacks, vegetables, dal chawal, 2 milk bread eggs..."
+                  className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
               <input
                 type="number"
                 min={50}
                 value={budget}
                 onChange={(e) => setBudget(e.target.value)}
-                placeholder="Budget ₹ (opt)"
-                className="sm:col-span-3 px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                placeholder="Budget ₹"
+                className="sm:col-span-3 px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
             </div>
 
@@ -159,26 +196,52 @@ export function AiCopilotModal({
                       setPrompt(ex);
                       runPlan(ex);
                     }}
-                    className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 hover:bg-emerald-50 hover:text-emerald-800 text-slate-700 border border-slate-200 cursor-pointer"
+                    className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white hover:bg-emerald-50 hover:text-emerald-800 text-slate-700 border border-slate-200 cursor-pointer"
                   >
                     {ex}
                   </button>
                 ))}
               </div>
-              <button
-                type="submit"
-                disabled={loading || !prompt.trim()}
-                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                {loading ? 'Matching...' : 'Generate Cart'}
-              </button>
+              <div className="flex items-center gap-2">
+                {(plan || prompt) && (
+                  <button
+                    type="button"
+                    onClick={handleReset}
+                    className="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    Reset
+                  </button>
+                )}
+                <button
+                  type="submit"
+                  disabled={loading || !prompt.trim()}
+                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  {loading ? 'Matching...' : 'Generate Cart'}
+                </button>
+              </div>
             </div>
           </form>
+        </div>
 
+        {/* Scrollable Results Area */}
+        <div className="p-5 overflow-y-auto space-y-4 flex-1">
           {error && (
             <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800">
               {error}
+            </div>
+          )}
+
+          {!plan && !loading && (
+            <div className="py-8 text-center text-xs text-slate-500 space-y-1">
+              <p className="font-semibold text-slate-700">
+                Try a meal name, category, or free-form grocery list above.
+              </p>
+              <p>
+                Supports dishes (paneer butter masala, biryani, chai), categories (fruits, vegetables, dairy, cleaning), or lists (milk bread eggs under 300).
+              </p>
             </div>
           )}
 
@@ -203,7 +266,7 @@ export function AiCopilotModal({
 
               {plan.recommended_items.length === 0 ? (
                 <div className="p-6 text-center bg-slate-50 rounded-2xl border border-slate-200 text-sm text-slate-600">
-                  No catalog products matched your request closely enough. Try naming specific groceries or meal types.
+                  No catalog products matched your request closely enough. Try naming specific groceries, categories, or meals.
                 </div>
               ) : (
                 <div className="space-y-2">
@@ -315,11 +378,18 @@ export function AiCopilotModal({
           )}
         </div>
 
-        {plan && plan.recommended_items.length > 0 && (
-          <div className="px-6 py-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
-            <span className="text-xs text-slate-600">
-              Review selections above — nothing is added until you approve.
-            </span>
+        {/* Sticky Footer with Back to Shopping + Approve CTA */}
+        <div className="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 cursor-pointer"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Back to Shopping
+          </button>
+
+          {plan && plan.recommended_items.length > 0 && (
             <button
               type="button"
               onClick={handleApproveAll}
@@ -329,8 +399,8 @@ export function AiCopilotModal({
               <ShieldCheck className="w-4 h-4" />
               {adding ? 'Adding...' : 'Approve & Optimize Cart'}
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </div>
   );
