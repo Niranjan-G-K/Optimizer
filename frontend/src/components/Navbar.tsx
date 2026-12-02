@@ -28,6 +28,7 @@ export function Navbar() {
     }`;
 
   return (
+    <>
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-md">
       {/* Transparent Sample Data Banner */}
       <div className="bg-slate-900 text-slate-200 text-xs py-1.5 px-4">
@@ -123,8 +124,6 @@ export function Navbar() {
           </button>
         </div>
       </div>
-      <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
-      <AiCopilotModal open={copilotOpen} onClose={() => setCopilotOpen(false)} />
 
       {/* Mobile Nav */}
       <div className="md:hidden border-t border-slate-100 px-3 py-2 flex items-center justify-around bg-white">
@@ -146,5 +145,8 @@ export function Navbar() {
         </NavLink>
       </div>
     </header>
+    <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
+    <AiCopilotModal open={copilotOpen} onClose={() => setCopilotOpen(false)} />
+    </>
   );
 }

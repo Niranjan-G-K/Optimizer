@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Lock, Mail, User as UserIcon } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 
@@ -37,10 +38,10 @@ export function AuthModal({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
       <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-md bg-white rounded-3xl border border-slate-200 p-6 shadow-2xl space-y-5">
+      <div className="relative z-10 w-full max-w-md bg-white rounded-3xl border border-slate-200 p-6 shadow-2xl space-y-5 my-auto">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-lg font-extrabold text-slate-900">
@@ -150,6 +151,7 @@ export function AuthModal({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

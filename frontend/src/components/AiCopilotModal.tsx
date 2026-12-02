@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import {
   X,
@@ -125,10 +126,10 @@ export function AiCopilotModal({
         )
     : 0;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
       <div className="fixed inset-0 bg-slate-900/55 backdrop-blur-xs" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-2xl bg-white rounded-3xl border border-slate-200 shadow-2xl flex flex-col max-h-[90vh] overflow-hidden">
+      <div className="relative z-10 w-full max-w-2xl bg-white rounded-3xl border border-slate-200 shadow-2xl flex flex-col max-h-[88vh] overflow-hidden my-auto">
         {/* Sticky Top Header with Explicit Back + Close */}
         <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-gradient-to-r from-emerald-950 to-slate-900 text-white shrink-0">
           <div className="flex items-center gap-3">
@@ -402,6 +403,7 @@ export function AiCopilotModal({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
