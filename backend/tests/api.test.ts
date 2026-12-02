@@ -28,9 +28,11 @@ describe('SmartCart Backend REST API', () => {
   });
 
   afterAll(async () => {
+    await prisma.order.deleteMany({ where: { sessionId: TEST_SESSION } });
     await prisma.cart.deleteMany({ where: { sessionId: TEST_SESSION } });
     const testUser = await prisma.user.findUnique({ where: { email: TEST_EMAIL } });
     if (testUser) {
+      await prisma.order.deleteMany({ where: { userId: testUser.id } });
       await prisma.cart.deleteMany({ where: { userId: testUser.id } });
       await prisma.user.delete({ where: { id: testUser.id } });
     }
@@ -257,5 +259,101 @@ describe('SmartCart Backend REST API', () => {
     // Unknown API route -> 404
     const badRoute = await request(app).get('/api/does-not-exist');
     expect(badRoute.status).toBe(404);
+  });
+
+  it('Unified checkout, delivery progression, auto-reorder schedule, and 1-click reorder workflow', async () => {
+    // 1. Empty cart checkout -> 400
+    await request(app).delete('/api/cart').set('x-session-id', TEST_SESSION);
+    const emptyCheckout = await request(app)
+      .post('/api/orders/checkout')
+      .set('x-session-id', TEST_SESSION)
+      .send({
+        strategyMode: 'cheapest',
+        deliveryName: 'Test Shopper',
+        deliveryPhone: '9876543210',
+        deliveryAddress: '123 Residency Road, Bengaluru',
+        paymentMethod: 'UPI_DEMO',
+        autoReorderCadence: 'NONE',
+      });
+    expect(emptyCheckout.status).toBe(400);
+
+    // 2. Invalid delivery details -> 400
+    const badInput = await request(app)
+      .post('/api/orders/checkout')
+      .set('x-session-id', TEST_SESSION)
+      .send({
+        deliveryName: 'A',
+        deliveryPhone: '12',
+        deliveryAddress: 'x',
+      });
+    expect(badInput.status).toBe(400);
+
+    // 3. Populate valid basket meeting MOV (Atta 5kg + Milk x2 + Coffee) and place unified order
+    await request(app)
+      .post('/api/cart/bulk-add')
+      .set('x-session-id', TEST_SESSION)
+      .send({
+        items: [
+          { productId: attaId, quantity: 1 },
+          { productId: milkId, quantity: 2 },
+          { productId: coffeeId, quantity: 1 },
+        ],
+      });
+
+    const checkoutRes = await request(app)
+      .post('/api/orders/checkout')
+      .set('x-session-id', TEST_SESSION)
+      .send({
+        strategyMode: 'cheapest',
+        deliveryName: 'Test Shopper',
+        deliveryPhone: '9876543210',
+        deliveryAddress: '123 Residency Road, Bengaluru',
+        paymentMethod: 'UPI_DEMO',
+        autoReorderCadence: 'WEEKLY',
+        clearCart: true,
+      });
+
+    expect(checkoutRes.status).toBe(201);
+    expect(checkoutRes.body.isSampleOrder).toBe(true);
+    const createdOrder = checkoutRes.body.order;
+    expect(createdOrder.orderNumber).toMatch(/^SC-\d{8}-[A-F0-9]{4}$/);
+    expect(createdOrder.status).toBe('PLACED');
+    expect(createdOrder.subOrders.length).toBeGreaterThanOrEqual(1);
+    expect(createdOrder.autoReorderCadence).toBe('WEEKLY');
+
+    // Cart should be cleared after checkout
+    const cartAfter = await request(app).get('/api/cart').set('x-session-id', TEST_SESSION);
+    expect(cartAfter.body.totalItems).toBe(0);
+
+    // 4. Advance simulated delivery progression
+    const advRes = await request(app)
+      .post(`/api/orders/${createdOrder.id}/advance`)
+      .set('x-session-id', TEST_SESSION);
+    expect(advRes.status).toBe(200);
+    expect(advRes.body.order.status).toBe('PACKING');
+    expect(advRes.body.order.subOrders.every((s: { status: string }) => s.status === 'PACKING')).toBe(true);
+
+    // 5. Update auto-reorder schedule
+    const schedRes = await request(app)
+      .patch(`/api/orders/${createdOrder.id}/auto-reorder`)
+      .set('x-session-id', TEST_SESSION)
+      .send({ autoReorderCadence: 'MONTHLY' });
+    expect(schedRes.status).toBe(200);
+    expect(schedRes.body.order.autoReorderCadence).toBe('MONTHLY');
+    expect(schedRes.body.order.nextAutoOrderAt).toBeTruthy();
+
+    // 6. One-click auto-reorder creates a fresh order cleanly
+    const reorderRes = await request(app)
+      .post(`/api/orders/${createdOrder.id}/reorder`)
+      .set('x-session-id', TEST_SESSION)
+      .send({ autoPlace: true });
+    expect(reorderRes.status).toBe(201);
+    expect(reorderRes.body.mode).toBe('auto_placed');
+    expect(reorderRes.body.order.id).not.toBe(createdOrder.id);
+
+    // 7. GET /api/orders lists both orders for this session
+    const listRes = await request(app).get('/api/orders').set('x-session-id', TEST_SESSION);
+    expect(listRes.status).toBe(200);
+    expect(listRes.body.orders.length).toBeGreaterThanOrEqual(2);
   });
 });

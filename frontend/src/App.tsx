@@ -6,6 +6,7 @@ import { HomePage } from './pages/HomePage';
 import { CataloguePage } from './pages/CataloguePage';
 import { ComparePage } from './pages/ComparePage';
 import { OptimizerPage } from './pages/OptimizerPage';
+import { OrdersPage } from './pages/OrdersPage';
 
 export function App() {
   return (
@@ -21,6 +22,7 @@ export function App() {
               <Route path="/compare" element={<ComparePage />} />
               <Route path="/compare/:slug" element={<ComparePage />} />
               <Route path="/optimizer" element={<OptimizerPage />} />
+              <Route path="/orders" element={<OrdersPage />} />
             </Routes>
           </main>
           <footer className="border-t border-slate-200 bg-white py-6 px-4 text-center text-xs text-slate-500">

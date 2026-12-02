@@ -10,6 +10,7 @@ import {
   User as UserIcon,
   LogOut,
   Wand2,
+  Package,
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { AuthModal } from './AuthModal';
@@ -72,6 +73,10 @@ export function Navbar() {
           <NavLink to="/optimizer" className={navClass}>
             <Sparkles className="w-4 h-4" />
             Optimize Cart
+          </NavLink>
+          <NavLink to="/orders" className={navClass}>
+            <Package className="w-4 h-4" />
+            Orders
           </NavLink>
         </nav>
 
@@ -137,6 +142,10 @@ export function Navbar() {
         <NavLink to="/optimizer" className={navClass}>
           <Sparkles className="w-4 h-4" />
           <span className="text-xs">Optimize</span>
+        </NavLink>
+        <NavLink to="/orders" className={navClass}>
+          <Package className="w-4 h-4" />
+          <span className="text-xs">Orders</span>
         </NavLink>
       </div>
     </header>

@@ -95,8 +95,60 @@ model User {
   name         String
   passwordHash String
   carts        Cart[]
+  orders       Order[]
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+}
+
+model Order {
+  id                 String             @id @default(cuid())
+  orderNumber        String             @unique
+  sessionId          String
+  userId             String?
+  user               User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+  strategyMode       String             @default("cheapest")
+  status             String             @default("PLACED")
+  deliveryName       String
+  deliveryPhone      String
+  deliveryAddress    String
+  paymentMethod      String             @default("UPI_DEMO")
+  itemsSubtotal      Float
+  totalFees          Float
+  totalDiscounts     Float
+  totalAmount        Float
+  platformsUsed      Int
+  isAutoOrder        Boolean            @default(true)
+  autoReorderCadence String             @default("NONE")
+  nextAutoOrderAt    DateTime?
+  isSampleOrder      Boolean            @default(true)
+  subOrders          PlatformSubOrder[]
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  @@index([sessionId, createdAt])
+  @@index([userId, createdAt])
+}
+
+model PlatformSubOrder {
+  id            String   @id @default(cuid())
+  orderId       String
+  platformSlug  String
+  platformName  String
+  brandColor    String
+  etaMinutes    Int
+  status        String   @default("CONFIRMED")
+  itemsSubtotal Float
+  deliveryFee   Float
+  handlingFee   Float
+  promoDiscount Float
+  platformTotal Float
+  items         Json
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
 }
 
 model Cart {

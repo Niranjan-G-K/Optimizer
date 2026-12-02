@@ -1,11 +1,14 @@
 import type {
+  AutoReorderCadence,
   Cart,
   CopilotPlanResponse,
   OptimizationResponse,
+  PaymentMethod,
   Platform,
   Product,
   StrategyMode,
   SubstitutionResponse,
+  UnifiedOrder,
 } from '../types';
 
 const SESSION_KEY = 'smartcart_session_id';
@@ -151,5 +154,49 @@ export const api = {
     apiFetch<Cart>('/api/cart/bulk-add', {
       method: 'POST',
       body: JSON.stringify({ items }),
+    }),
+
+  getOrders: () =>
+    apiFetch<{ isSampleOrder: boolean; orders: UnifiedOrder[] }>('/api/orders'),
+
+  checkoutOrder: (payload: {
+    strategyMode: StrategyMode;
+    deliveryName: string;
+    deliveryPhone: string;
+    deliveryAddress: string;
+    paymentMethod: PaymentMethod;
+    autoReorderCadence: AutoReorderCadence;
+    clearCart?: boolean;
+  }) =>
+    apiFetch<{ isSampleOrder: boolean; message: string; order: UnifiedOrder }>(
+      '/api/orders/checkout',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+    ),
+
+  advanceOrderStatus: (orderId: string) =>
+    apiFetch<{ isSampleOrder: boolean; order: UnifiedOrder }>(`/api/orders/${orderId}/advance`, {
+      method: 'POST',
+    }),
+
+  updateAutoReorder: (orderId: string, autoReorderCadence: AutoReorderCadence) =>
+    apiFetch<{ isSampleOrder: boolean; order: UnifiedOrder }>(
+      `/api/orders/${orderId}/auto-reorder`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ autoReorderCadence }),
+      },
+    ),
+
+  reorderOrder: (orderId: string, autoPlace = true) =>
+    apiFetch<{
+      mode: 'loaded_to_cart' | 'needs_review' | 'auto_placed';
+      message: string;
+      order?: UnifiedOrder;
+    }>(`/api/orders/${orderId}/reorder`, {
+      method: 'POST',
+      body: JSON.stringify({ autoPlace }),
     }),
 };

@@ -469,3 +469,58 @@ export interface CopilotPlanResponse {
   within_budget: boolean;
   requires_approval: boolean;
 }
+
+export type PaymentMethod = 'UPI_DEMO' | 'CARD_DEMO' | 'COD_DEMO';
+export type AutoReorderCadence = 'NONE' | 'WEEKLY' | 'BIWEEKLY' | 'MONTHLY';
+export type OrderStatus = 'PLACED' | 'PACKING' | 'OUT_FOR_DELIVERY' | 'DELIVERED' | 'CANCELLED';
+
+export interface SubOrderItemSnapshot {
+  productId: string;
+  slug: string;
+  name: string;
+  brand: string;
+  unit: string;
+  imageEmoji: string;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+}
+
+export interface PlatformSubOrder {
+  id: string;
+  orderId: string;
+  platformSlug: string;
+  platformName: string;
+  brandColor: string;
+  etaMinutes: number;
+  status: string;
+  itemsSubtotal: number;
+  deliveryFee: number;
+  handlingFee: number;
+  promoDiscount: number;
+  platformTotal: number;
+  items: SubOrderItemSnapshot[];
+  createdAt: string;
+}
+
+export interface UnifiedOrder {
+  id: string;
+  orderNumber: string;
+  strategyMode: StrategyMode;
+  status: OrderStatus;
+  deliveryName: string;
+  deliveryPhone: string;
+  deliveryAddress: string;
+  paymentMethod: PaymentMethod;
+  itemsSubtotal: number;
+  totalFees: number;
+  totalDiscounts: number;
+  totalAmount: number;
+  platformsUsed: number;
+  isAutoOrder: boolean;
+  autoReorderCadence: AutoReorderCadence;
+  nextAutoOrderAt: string | null;
+  isSampleOrder: boolean;
+  subOrders: PlatformSubOrder[];
+  createdAt: string;
+}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Sparkles,
   RefreshCw,
@@ -14,11 +14,13 @@ import {
   Layers,
   ShoppingBag,
   ArrowRight,
+  PackageCheck,
 } from 'lucide-react';
 import { api } from '../api/client';
 import { useCart } from '../context/CartContext';
 import { PlatformBadge } from '../components/PlatformBadge';
 import { CostComparisonChart } from '../components/CostComparisonChart';
+import { UnifiedCheckoutModal } from '../components/UnifiedCheckoutModal';
 import type {
   OptimizationResponse,
   StrategyMode,
@@ -27,6 +29,7 @@ import type {
 } from '../types';
 
 export function OptimizerPage() {
+  const navigate = useNavigate();
   const {
     cart,
     updateQty,
@@ -44,6 +47,7 @@ export function OptimizerPage() {
   const [approvedActions, setApprovedActions] = useState<string[]>([]);
   const [optimizing, setOptimizing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
 
   const runOptimize = useCallback(async () => {
     setOptimizing(true);
@@ -919,13 +923,25 @@ export function OptimizerPage() {
                     {summary.recommendation_headline}
                   </h2>
                 </div>
-                <div className="px-4 py-3 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 text-right shrink-0">
-                  <span className="text-[11px] font-semibold text-emerald-200 block">
-                    {multi.mov_enforced ? 'Optimized Payable' : 'Draft Total (MOV Unmet)'}
-                  </span>
-                  <span className="text-3xl font-extrabold text-amber-300">
-                    ₹{multi.total_cost.toFixed(0)}
-                  </span>
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3 shrink-0">
+                  <div className="px-4 py-3 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 text-right shrink-0">
+                    <span className="text-[11px] font-semibold text-emerald-200 block">
+                      {multi.mov_enforced ? 'Optimized Payable' : 'Draft Total (MOV Unmet)'}
+                    </span>
+                    <span className="text-3xl font-extrabold text-amber-300">
+                      ₹{multi.total_cost.toFixed(0)}
+                    </span>
+                  </div>
+                  {multi.mov_enforced && opt?.status === 'OPTIMIZED' && (
+                    <button
+                      type="button"
+                      onClick={() => setCheckoutOpen(true)}
+                      className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm shadow-lg cursor-pointer transition-colors"
+                    >
+                      <PackageCheck className="w-4 h-4" />
+                      Auto-Order All Stores
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -1238,6 +1254,20 @@ export function OptimizerPage() {
           )}
         </section>
       </div>
+
+      {opt && (
+        <UnifiedCheckoutModal
+          open={checkoutOpen}
+          onClose={() => setCheckoutOpen(false)}
+          optimization={opt}
+          strategyMode={strategyMode}
+          onOrderPlaced={(order) => {
+            setCheckoutOpen(false);
+            pushToast(`Unified order ${order.orderNumber} placed inside SmartCart!`);
+            navigate('/orders', { state: { newOrderId: order.id } });
+          }}
+        />
+      )}
     </div>
   );
 }
